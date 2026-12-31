@@ -1,0 +1,25 @@
+name: Extract Webflow Code
+on: [push, workflow_dispatch]
+permissions: {contents: write, pages: write, id-token: write}
+jobs:
+  build:
+    environment: github-pages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p _extract site
+          unzip -o webflow-site.zip -d _extract
+          SRC=$(dirname "$(find _extract -name index.html | head -n 1)")
+          cp -r "$SRC"/. site/
+          ls -R site
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add site
+          git diff --cached --quiet || git commit -m "Extract Webflow site code"
+          git push || true
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - id: deployment
+        uses: actions/deploy-pages@v4
